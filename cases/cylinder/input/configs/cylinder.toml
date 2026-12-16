@@ -1,0 +1,39 @@
+# Cylinder case: the analytic cylinder metric on the unit cube.
+# Paths resolve against the case folder cases/cylinder/; outputs go to cases/cylinder/output/<ID>/.
+# A recipe records the analytic generator call (tools.analytic_metric, evaluated on background_mesh) that
+# wrote the metric file; tests/integration/test_cases.py regenerates it and compares byte for byte.
+# Run: python -m run cases/cylinder/input/configs/cylinder.toml <ID> [--threads N] [--check]
+
+[case]
+name = "cylinder"
+log_prefix = "Cylinder"
+description = "Cylinder metric: the July 2026 metric file and the scaling runs C1-C3, complexity matched to the cross metric at scale 0.1, 0.2 and 0.5 (radial fine size)"
+
+[defaults]
+geometry = "input/geom/cube.geo"
+background_mesh = "input/mesh/cube1241.vol"
+start_mesh = "input/mesh/cube1241.vol"
+iterations = 20
+
+[runs.july2026]
+description = "cylinder metric file of the 2026-07-11 run; the generator does not reproduce it"
+metric = "input/metric/testMetricCylinder_1241_0.03.sol"
+metric_sha256 = "9569670cc05b6a55e134793d3a9490b5d529cf707fcfb91cf4e432fd97a35dac"
+
+[runs.C1]
+description = "cylinder, complexity matched to the cross metric at scale 0.1"
+metric = "input/metric/cyl_1241_s0.0239.sol"
+metric_sha256 = "dc64a2471c00972bd7e50cc0c3399426f8d08e1d0df1a01d3851b897c7e3084e"
+recipe = { family = "cylinder", params = { scale = 0.0239 } }
+
+[runs.C2]
+description = "cylinder, complexity matched to the cross metric at scale 0.2"
+metric = "input/metric/cyl_1241_s0.0478.sol"
+metric_sha256 = "668770b85c8cce43b668069dbd9c50725cc45df212a6d010313ef46cf921092a"
+recipe = { family = "cylinder", params = { scale = 0.0478 } }
+
+[runs.C3]
+description = "cylinder, complexity matched to the cross metric at scale 0.5"
+metric = "input/metric/cyl_1241_s0.1195.sol"
+metric_sha256 = "58f1a43a1b0709f04a230cca439e7984e825b1fea04d961353fec815cdc5db28"
+recipe = { family = "cylinder", params = { scale = 0.1195 } }

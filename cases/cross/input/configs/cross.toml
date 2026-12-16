@@ -1,0 +1,35 @@
+# Cross case: the analytic cross metric on the unit cube.
+# Paths resolve against the case folder cases/cross/; outputs go to cases/cross/output/<ID>/.
+# A recipe records the analytic generator call (tools.analytic_metric, evaluated on background_mesh) that
+# wrote the metric file; tests/integration/test_cases.py regenerates it and compares byte for byte.
+# Run: python -m run cases/cross/input/configs/cross.toml <ID> [--threads N] [--check]
+
+[case]
+name = "cross"
+log_prefix = "Cross"
+description = "Analytic cross metric on the unit cube: the generator defaults, h_min = 0.0125, and the generator defaults with STEP projection"
+
+[defaults]
+geometry = "input/geom/cube.geo"
+background_mesh = "input/mesh/cube1241.vol"
+start_mesh = "input/mesh/cube1241.vol"
+iterations = 20
+
+[runs.default]
+description = "cross metric at the generator defaults (scale 0.1)"
+metric = "input/metric/cross_1241_s0.1.sol"
+metric_sha256 = "71bff782e7a5b94fabc1561f4204472ff82d9f049a0e54243e9a949c42285365"
+recipe = { family = "cross" }
+
+[runs."hmin0.0125"]
+description = "cross metric with h_min = 0.0125; the bridge-hash gate case"
+metric = "input/metric/cross_1241_hmin0.0125.sol"
+metric_sha256 = "565fc47a635a51c694e8e8422d6baa59ba900949b67f88e3c7c7e1eb6fc36088"
+recipe = { family = "cross", params = { h_min = 0.0125 } }
+
+[runs.step]
+description = "cross metric at the generator defaults with boundary projection onto the STEP model; needs ESP/EGADS"
+metric = "input/metric/cross_1241_s0.1.sol"
+metric_sha256 = "71bff782e7a5b94fabc1561f4204472ff82d9f049a0e54243e9a949c42285365"
+step = "input/geom/cube.step"
+recipe = { family = "cross" }

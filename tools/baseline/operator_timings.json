@@ -1,0 +1,40 @@
+{
+  "operator_timings": [
+    {
+      "name": "collapse_pass",
+      "time_s": 9.774495189001755,
+      "collapses": 64,
+      "workers": 1
+    },
+    {
+      "name": "split_pass",
+      "time_s": 127.17004694700154,
+      "splits": 2807,
+      "workers": 1
+    },
+    {
+      "name": "smooth_pass_3iter",
+      "time_s": 113.64116670700241,
+      "moves": 1513,
+      "workers": 1
+    },
+    {
+      "name": "compute_element_qualities",
+      "time_s": 38.88682267999684,
+      "n_elements": 6144,
+      "workers": 1
+    },
+    {
+      "name": "compute_edge_lengths",
+      "time_s": 0.09219093399951817,
+      "n_edges": 7768,
+      "workers": 1
+    },
+    {
+      "name": "check_local_intersection_aggregate",
+      "time_s": 11.12379524700009,
+      "note": "timed via collapse_pass (intersection is 82% of cost)",
+      "workers": 1
+    }
+  ]
+}

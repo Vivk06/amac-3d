@@ -8,13 +8,14 @@
 #   1. Activates the AMAC venv (.venv/: Python 3.14 + numpy/numba/scipy/matplotlib)
 #   2. If ESP/EGADS is installed, loads it (pyEGADS, OpenCASCADE libs)
 #   3. Keeps ESP's bundled Python 3.12 off PATH and PYTHONPATH
-#   4. Selects Numba's TBB threading layer (pip `tbb` wheel in .venv/lib)
+#   4. Selects numba's TBB threading layer (pip `tbb` wheel in .venv/lib)
 #
 # The script is repo-agnostic — it discovers all paths relative to its own location.
 # Checks run first and nothing is changed unless they pass.
 #
 # Prerequisites:
-#   - Run `bash setup.sh` (or `bash setup.sh --esp` for EGADS) first.
+#   - .venv/ exists (bash setup.sh)
+#   - For EGADS: bash setup.sh --egads
 
 if [ "${BASH_SOURCE[0]}" = "$0" ]; then
     echo "ERROR: activate.sh must be SOURCED, not executed."
@@ -56,23 +57,19 @@ _amac_strip() {
 _amac_warn() { echo "  WARNING: $*" >&2; }
 
 # ── Checks (nothing is changed yet) ──────────────────────────────────────
-if [ -n "${CONDA_PREFIX:-}" ]; then
-    echo 'ERROR: deactivate conda before using amac-3d.' >&2
-    return 1 2>/dev/null || exit 1
-fi
-
 # -I ignores PYTHONPATH/PYTHONHOME, so this tests the venv itself.
 if ! "$_venv/bin/python" -I -c '' &>/dev/null; then
     echo "ERROR: no working venv interpreter at $_venv/bin/python"
-    echo "       Create it:  python3 -m venv $_venv && $_venv/bin/pip install -r $AMAC_ROOT/requirements.txt"
+    echo "       Create it:  bash $AMAC_ROOT/setup.sh"
     echo "       The environment has NOT been activated."
     unset -f _amac_prepend _amac_strip _amac_warn
     unset _venv
     return 1 2>/dev/null || exit 1
 fi
 
-# Numba uses TBB for parallel kernels and needs interface >= 12060.
-# Test the pip `tbb` copy in the venv by absolute path.
+# numba must use its TBB layer: every gate was measured on it, and TBB stays fork-safe
+# if a worker pool is ever reintroduced; OpenMP is not fork-safe. TBB needs
+# interface >= 12060. Test the pip `tbb` copy in the venv by absolute path.
 _tbb_ver="$("$_venv/bin/python" -I -c '
 import ctypes, sys
 try:
@@ -81,8 +78,8 @@ except Exception:
     pass
 ' "$_venv/lib/libtbb.so.12" 2>/dev/null)"
 if ! [ "${_tbb_ver:-0}" -ge 12060 ] 2>/dev/null; then
-    _tbb_pin="$(sed -n 's/^\(tbb==[^[:space:]#]*\).*/\1/p' "$AMAC_ROOT/requirements.txt" 2>/dev/null | head -n 1)"
-    echo "ERROR: Numba's TBB threading layer needs TBB interface >= 12060 in $_venv/lib (found: ${_tbb_ver:-none})."
+    _tbb_pin="$("$_venv/bin/python" -I -c 'import sys,tomllib; g=tomllib.load(open(sys.argv[1],"rb"))["dependency-groups"]["engine"]; print(next(s for s in g if s.startswith("tbb==")))' "$AMAC_ROOT/pyproject.toml" 2>/dev/null)"
+    echo "ERROR: numba's TBB threading layer needs TBB interface >= 12060 in $_venv/lib (found: ${_tbb_ver:-none})."
     echo "       Install it:  $_venv/bin/pip install ${_tbb_pin:-tbb>=2021.6}"
     echo "       The environment has NOT been activated."
     unset -f _amac_prepend _amac_strip _amac_warn
@@ -106,8 +103,8 @@ fi
 [ -n "${VIRTUAL_ENV:-}" ] && type deactivate &>/dev/null && deactivate
 source "$_venv/bin/activate"
 
-# PYTHONPATH contains src for `amac_3d` and the project root for `python -m run.*`;
-# with ESP, it also contains pyESP. Inherited entries are discarded.
+# PYTHONPATH contains the engine under src and the repository root for run,
+# tools and tests. With ESP, it also includes pyESP. Inherited entries are discarded.
 _pp_dropped=0
 [ -n "${PYTHONPATH:-}" ] && _pp_dropped=1
 export PYTHONPATH="$AMAC_ROOT/src:$AMAC_ROOT"
@@ -145,8 +142,10 @@ _amac_prepend LD_LIBRARY_PATH "$_venv/lib"
 export PYTHONNOUSERSITE=1
 unset PYTHONHOME
 
-# Put the venv TBB library first. Forcing `tbb` makes a missing or old library
-# fail clearly instead of letting Numba choose another threading layer.
+# Every gate was measured on numba's TBB layer; OpenMP is not fork-safe.
+# The pip `tbb` wheel in .venv/lib is put first on LD_LIBRARY_PATH because a
+# system libtbb older than interface 12060 makes numba disable TBB. Forcing `tbb`
+# makes numba fail loudly instead of silently falling back to omp.
 export NUMBA_THREADING_LAYER=tbb
 
 # Ensure venv Python is at front after all path manipulations
@@ -161,7 +160,7 @@ if [ "$_py_path" != "$_venv/bin/python" ]; then
     _amac_warn "python resolves to ${_py_path:-<missing>}, expected $_venv/bin/python"
 fi
 if [ "$_esp" -eq 1 ] && ! python -c 'import pyEGADS' &>/dev/null; then
-    _amac_warn "pyEGADS is not importable — re-run: bash setup.sh --esp"
+    _amac_warn "pyEGADS is not importable — re-run: bash setup.sh --egads"
 fi
 
 # ── Summary ──────────────────────────────────────────────────────────────
@@ -172,7 +171,7 @@ if [ "$_esp" -eq 1 ]; then
     echo "  ESP_ROOT:     $ESP_ROOT"
     echo "  CASROOT:      $CASROOT"
 else
-    echo "  ESP/EGADS:    not installed (bash setup.sh --esp to enable)"
+    echo "  ESP/EGADS:    not installed (bash setup.sh --egads to enable)"
 fi
 echo "  PYTHONPATH:   $PYTHONPATH"
 echo "  Threading:    numba tbb ($_venv/lib/libtbb.so.12, interface $_tbb_ver)"

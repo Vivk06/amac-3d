@@ -1,0 +1,19 @@
+# Adjoint case: the adjoint sample metric on the Netgen cube mesh.
+# Paths resolve against the case folder cases/adjoint/; outputs go to cases/adjoint/output/<ID>/.
+# Run: python -m run cases/adjoint/input/configs/adjoint.toml <ID> [--threads N] [--check]
+
+[case]
+name = "adjoint"
+log_prefix = "Adjoint"
+description = "Adjoint sample metric on the Netgen cube mesh"
+
+[defaults]
+geometry = "input/geom/cube.geo"
+background_mesh = "input/mesh/netgen_prev.vol"
+start_mesh = "input/mesh/netgen_prev.vol"
+iterations = 20
+
+[runs.default]
+description = "adjoint sample metric on the Netgen cube mesh"
+metric = "input/metric/adj_metric_reorder.sol"
+metric_sha256 = "8c6eea747865cabfce9a97fc77dd2913ee34eb3fcf2f0ef4ddf20e7be83bf425"

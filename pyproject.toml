@@ -4,15 +4,58 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "amac-3d"
-version = "0.1.0"
+version = "0.2.0"
 license = "LGPL-2.1-only"
 requires-python = ">=3.14"
+# Runtime imports of the amac3d package; the exact tested pins are the dependency groups below.
 dependencies = [
     "numpy",
-    "scipy",
     "numba",
     "llvmlite",
     "tbb",
-    "matplotlib",
 ]
 
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["amac3d*"]
+
+# Pinned environment, CPython 3.14.4 on Linux x86-64; `bash setup.sh` installs every group.
+# Changing a pin changes the engine state that the recorded results and gate baselines describe.
+[dependency-groups]
+engine = [
+    "numpy==2.4.6",
+    "numba==0.66.0",
+    "llvmlite==0.48.0",  # version-locked to numba 0.66
+    "tbb==2023.1.0",  # oneTBB interface >= 12060 for numba's TBB layer; read by activate.sh
+]
+analysis = [
+    "matplotlib==3.11.1",  # tools/mesh_report.py figures
+    # matplotlib's dependencies, pinned for reproducible rebuilds
+    "contourpy==1.3.3",
+    "cycler==0.12.1",
+    "fonttools==4.63.0",
+    "kiwisolver==1.5.0",
+    "packaging==26.2",
+    "pillow==12.3.0",
+    "pyparsing==3.3.2",
+    "python-dateutil==2.9.0.post0",
+    "six==1.17.0",
+]
+dev = [
+    "scipy==1.18.0",  # scipy.linalg.logm, the reference of the log/exp equivalence test
+    "ruff==0.17.6",  # format check and lint of `bash verify.sh`
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["src", "."]
+
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+extend-exclude = ["ESP129", "output", "docs", "build"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "W", "I"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["amac3d", "run", "tools", "tests"]

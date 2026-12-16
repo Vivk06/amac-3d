@@ -1,36 +1,26 @@
-# Python build files
+# Python build and cache files
 __pycache__/
 *.py[cod]
 *.egg-info/
 build/
 dist/
 .pytest_cache/
+.ruff_cache/
 
-# Environment and ESP install (created by the setup steps)
-/.venv
-/ESP129
+# Environment and ESP install (created by setup.sh)
+/.venv/
+/ESP129/
 /downloads/
 
-# Run output
-/output/
+# Run outputs are local
 cases/*/output/
-bridge_*.msh
-adapted*.vtk
+/output/
+# Bridge meshes are local data
+*.msh
 
 # Numba cache files
 *.nbi
 *.nbc
-
-# LaTeX build files
-*.aux
-*.bbl
-*.blg
-*.fdb_latexmk
-*.fls
-*.log
-*.out
-*.synctex.gz
-*.toc
 
 # Editor files
 *~
